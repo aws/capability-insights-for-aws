@@ -407,6 +407,16 @@ export class CapabilityInsightsStack extends cdk.Stack {
     });
     const apiLambdaRoleName = `${prefix}ApiLambdaRole`;
     const apiLambdaRoleNameFn = cdk.Fn.sub(`${apiLambdaRoleName}-\${AWS::Region}`);
+    // The function's log group has two ARN forms in IAM: without a suffix for
+    // log-group actions, and with :* to match the log streams in it.
+    const apiLambdaLogGroupArn = cdk.Fn.sub(
+      'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${FunctionName}',
+      { FunctionName: apiLambdaName },
+    );
+    const apiLambdaLogStreamsArn = cdk.Fn.sub(
+      'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${FunctionName}:*',
+      { FunctionName: apiLambdaName },
+    );
     const apiLambdaRole = new iam.CfnRole(this, apiLambdaRoleName, {
       roleName: apiLambdaRoleNameFn,
       assumeRolePolicyDocument: {
@@ -421,22 +431,52 @@ export class CapabilityInsightsStack extends cdk.Stack {
           },
         ],
       },
-      managedPolicyArns: [
-        cdk.Fn.sub('arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole'),
-      ],
+      // No AWS managed policies. AWSLambdaVPCAccessExecutionRole also allowed
+      // the logs actions on every log group, so its EC2 actions are in
+      // LambdaVpcAccess and logging is scoped to this function in LambdaLogging.
       policies: [
+        {
+          policyName: 'LambdaVpcAccess',
+          policyDocument: {
+            Version: '2012-10-17',
+            Statement: [
+              {
+                // The EC2 actions from AWSLambdaVPCAccessExecutionRole, which
+                // Lambda uses to create and delete the function's network
+                // interfaces in the VPC. Lambda requires them on all resources.
+                Effect: 'Allow',
+                Action: [
+                  'ec2:CreateNetworkInterface',
+                  'ec2:DescribeNetworkInterfaces',
+                  'ec2:DescribeSubnets',
+                  'ec2:DeleteNetworkInterface',
+                  'ec2:AssignPrivateIpAddresses',
+                  'ec2:UnassignPrivateIpAddresses',
+                ],
+                Resource: '*',
+              },
+            ],
+          },
+        },
         {
           policyName: 'LambdaLogging',
           policyDocument: {
             Version: '2012-10-17',
             Statement: [
               {
+                // Log-stream actions authorize on a log stream ARN, which :* matches.
                 Effect: 'Allow',
-                Action: ['logs:CreateLogGroup', 'logs:CreateLogStream', 'logs:PutLogEvents'],
-                Resource: cdk.Fn.sub(
-                  'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${FunctionName}:*',
-                  { FunctionName: apiLambdaName },
-                ),
+                Action: ['logs:CreateLogStream', 'logs:PutLogEvents'],
+                Resource: apiLambdaLogStreamsArn,
+              },
+              {
+                // CreateLogGroup is a log-group action. CloudWatch Logs is moving
+                // it to authorize only on the ARN without :* (scheduled for
+                // 2027-04-26), and until then some Regions accept only the :*
+                // form, so both are listed.
+                Effect: 'Allow',
+                Action: ['logs:CreateLogGroup'],
+                Resource: [apiLambdaLogGroupArn, apiLambdaLogStreamsArn],
               },
             ],
           },

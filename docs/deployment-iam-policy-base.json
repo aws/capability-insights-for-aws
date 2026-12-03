@@ -126,6 +126,7 @@
         "ec2:DeleteTags",
         "ec2:DescribeSecurityGroups",
         "ec2:DescribeSecurityGroupRules",
+        "ec2:GetSecurityGroupsForVpc",
         "ec2:DescribeVpcEndpoints",
         "ec2:DescribeVpcs",
         "ec2:DescribeSubnets",

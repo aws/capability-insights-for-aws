@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mockClient } from 'aws-sdk-client-mock';
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 import { SFNClient, ListExecutionsCommand } from '@aws-sdk/client-sfn';
-import { sdkStreamMixin } from '@smithy/util-stream';
+import { sdkStreamMixin } from '@smithy/core/serde';
 import { Readable } from 'stream';
 import { getFeaturesRoute, _resetFeaturesCacheForTests } from './features-route';
 import type { FeatureFlags } from '@capability-insights/shared/types/feature-flags';
