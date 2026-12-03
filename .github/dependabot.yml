@@ -5,11 +5,30 @@ updates:
     schedule:
       interval: weekly
     groups:
-      dev-dependencies:
-        dependency-type: development
-      aws-sdk:
-        patterns: ['@aws-sdk/*']
+      # The React Router packages have to move together, major versions included.
       react-router:
         patterns: ['@react-router/*', 'react-router']
+      aws-sdk:
+        patterns: ['@aws-sdk/*']
+        update-types: [minor, patch]
       cloudscape:
         patterns: ['@cloudscape-design/*']
+        update-types: [minor, patch]
+      # Every other devDependency. The packages grouped above are excluded so
+      # those groups get them. Major versions are kept out of the groups that
+      # take only minor and patch updates; Dependabot opens them as separate
+      # PRs on runs where the group has no open PR.
+      dev-dependencies:
+        dependency-type: development
+        update-types: [minor, patch]
+        exclude-patterns: ['@react-router/*', 'react-router', '@aws-sdk/*', '@cloudscape-design/*']
+    ignore:
+      # typescript-eslint supports TypeScript only below 6.1.
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
+      # The Node.js Lambda functions (nodejs24.x) and CI run Node 24. Raise
+      # these when they move to a newer Node version.
+      - dependency-name: '@types/node'
+        versions: ['>=25.0.0']
+      - dependency-name: '@tsconfig/node-lts'
+        versions: ['>=25.0.0']

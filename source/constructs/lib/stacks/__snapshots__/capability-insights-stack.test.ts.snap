@@ -581,18 +581,32 @@ exports[`CloudFormation template matches snapshot 1`] = `
           ],
           "Version": "2012-10-17",
         },
-        "ManagedPolicyArns": [
-          {
-            "Fn::Sub": "arn:\${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole",
-          },
-        ],
         "Policies": [
           {
             "PolicyDocument": {
               "Statement": [
                 {
                   "Action": [
-                    "logs:CreateLogGroup",
+                    "ec2:CreateNetworkInterface",
+                    "ec2:DescribeNetworkInterfaces",
+                    "ec2:DescribeSubnets",
+                    "ec2:DeleteNetworkInterface",
+                    "ec2:AssignPrivateIpAddresses",
+                    "ec2:UnassignPrivateIpAddresses",
+                  ],
+                  "Effect": "Allow",
+                  "Resource": "*",
+                },
+              ],
+              "Version": "2012-10-17",
+            },
+            "PolicyName": "LambdaVpcAccess",
+          },
+          {
+            "PolicyDocument": {
+              "Statement": [
+                {
+                  "Action": [
                     "logs:CreateLogStream",
                     "logs:PutLogEvents",
                   ],
@@ -605,6 +619,30 @@ exports[`CloudFormation template matches snapshot 1`] = `
                       },
                     ],
                   },
+                },
+                {
+                  "Action": [
+                    "logs:CreateLogGroup",
+                  ],
+                  "Effect": "Allow",
+                  "Resource": [
+                    {
+                      "Fn::Sub": [
+                        "arn:\${AWS::Partition}:logs:\${AWS::Region}:\${AWS::AccountId}:log-group:/aws/lambda/\${FunctionName}",
+                        {
+                          "FunctionName": "CapabilityInsightsApiLambda",
+                        },
+                      ],
+                    },
+                    {
+                      "Fn::Sub": [
+                        "arn:\${AWS::Partition}:logs:\${AWS::Region}:\${AWS::AccountId}:log-group:/aws/lambda/\${FunctionName}:*",
+                        {
+                          "FunctionName": "CapabilityInsightsApiLambda",
+                        },
+                      ],
+                    },
+                  ],
                 },
               ],
               "Version": "2012-10-17",
